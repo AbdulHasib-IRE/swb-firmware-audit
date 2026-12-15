@@ -79,6 +79,17 @@
   ],
   "computed_distance_11cm_20C": 11.246,
   "linear_volume_11cm_20C": 383.6,
+  "compensation_0_40C_err_bounds": [
+    -0.6,
+    67.8
+  ],
+  "compensation_first_T_where_it_lowers_worst_case_C": 34.0,
+  "compensation_example_40C_11p05cm": {
+    "echo_us": 623,
+    "uncompensated_ml": 466,
+    "compensated_ml": 400,
+    "linear_ml": 396.7
+  },
   "chain_err_ranges": {
     "0.0": [
       -63.2,
@@ -199,5 +210,10 @@
       "I_cell_mA": 335.8,
       "hours_per_1000mAh": 2.98
     }
-  }
+  },
+  "volume_transient_max_echo_us_range": [
+    1,
+    56
+  ],
+  "volume_transient_max_at_or_above_1cm_ml": 1066
 }
