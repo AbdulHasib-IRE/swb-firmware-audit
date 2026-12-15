@@ -18,6 +18,7 @@ component characteristics. The repository therefore contains code and computed r
 | `c_check/fwcheck.c`, `c_check/crosscheck.py` | Native C compilation of the same firmware expressions, compared case by case with the Python model (9,903 cases). |
 | `tests/test_model.py` | 19 executable checks: model checks of the arithmetic and source checks of the control flow behind each failure mode. |
 | `results/` | Computed outputs (CSV) and `summary.json` with every reported number. |
+| `results/volume_compensation.csv` | Displayed volume error with and without air-temperature compensation (integer mapping kept), 0-45 C. |
 
 ## How to reproduce
 
@@ -28,6 +29,12 @@ python3 analysis/run_all.py       # writes results/*.csv and results/summary.jso
 python3 tests/test_model.py       # 19/19 checks should pass
 python3 c_check/crosscheck.py     # "9903 cases compared, 0 mismatches"
 ```
+
+## Verified environment
+
+The analysis runs on a host computer, not on ESP32 hardware. A complete re-run with Python 3.13.18 and
+GCC 13.3.0 on Ubuntu 24.04 (x86-64, glibc 2.39) reproduced all 19 checks, the 9,903-case comparison and
+every file in `results/` byte for byte.
 
 ## Evaluated domains
 
