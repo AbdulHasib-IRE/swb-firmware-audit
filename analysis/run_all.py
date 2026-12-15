@@ -107,6 +107,35 @@ S["thermal_0_40C_bounds"] = [min(r[1] for r in trow if r[0] <= 40), max(r[2] for
 # distance computed for a true 11 cm at 20 C
 S["computed_distance_11cm_20C"] = round(11 * fw.C57 / fw.sound_speed(20), 3)
 S["linear_volume_11cm_20C"] = round(fw.volume_linear(11 * fw.C57 / fw.sound_speed(20)), 1)
+# ------------------------------------- 2b air-temperature compensation
+# Compensated chain: the echo time is converted with c(T) instead of the fixed
+# 57 us/cm constant, then passed through the same integer map() (truncation kept).
+crow = []
+for k in range(0, 91):
+    T = k * 0.5
+    c = fw.sound_speed(T)
+    Ec = []
+    for d in dgrid:
+        uS = fw.echo_us(d, c)
+        dc = uS * c / 2e4                                   # cm, compensated
+        Ec.append(fw.volume_fw_from_distance(dc) - fw.volume_linear(d))
+    r = byT[T]
+    crow.append([T, r[1], r[2], round(max(abs(r[1]), abs(r[2])), 2),
+                 round(min(Ec), 2), round(max(Ec), 2), round(sum(Ec) / len(Ec), 2),
+                 round(max(abs(min(Ec)), abs(max(Ec))), 2)])
+write("volume_compensation.csv",
+      ["air_temp_C", "uncomp_err_min_ml", "uncomp_err_max_ml", "uncomp_worst_abs_ml",
+       "comp_err_min_ml", "comp_err_max_ml", "comp_err_mean_ml", "comp_worst_abs_ml"], crow)
+c0_40 = [r for r in crow if r[0] <= 40]
+S["compensation_0_40C_err_bounds"] = [min(r[4] for r in c0_40), max(r[5] for r in c0_40)]
+S["compensation_first_T_where_it_lowers_worst_case_C"] = next(r[0] for r in crow if r[7] < r[3])
+# worked example (reviewer case): 40 C, surface at 11.05 cm
+c40 = fw.sound_speed(40.0); u40 = fw.echo_us(11.05, c40)
+S["compensation_example_40C_11p05cm"] = {
+    "echo_us": u40,
+    "uncompensated_ml": fw.volume_step(u40, 0)[0],
+    "compensated_ml": fw.volume_fw_from_distance(u40 * c40 / 2e4),
+    "linear_ml": round(fw.volume_linear(11.05), 1)}
 # temperature range over which an exactly whole-cm surface is reported without error
 S["chain_err_ranges"] = {str(T): [byT[T][1], byT[T][2]] for T in (0.0, 10.0, 20.0, 25.0, 30.0, 33.0, 35.0, 40.0)}
 
@@ -211,6 +240,12 @@ write("energy_budget_inputs.csv", ["load", "current_mA", "source", "scenario"], 
 write("energy_budget_results.csv", ["scenario", "I_5V_mA", "P_5V_W", "I_cell_mA", "hours_per_1000mAh"],
       [[k, v["I_5V_mA"], v["P_5V_W"], v["I_cell_mA"], v["hours_per_1000mAh"]] for k, v in res.items()])
 
+# ------------------------------------------- 6b volume transient by echo time
+tr = [(u, fw.volume_step(u, 0)[1]) for u in range(1, 17 * fw.US_ROUNDTRIP_CM + 1)]
+S["volume_transient_max_ml"] = max(v for _, v in tr)
+S["volume_transient_max_echo_us_range"] = [min(u for u, v in tr if v == S["volume_transient_max_ml"]),
+                                           max(u for u, v in tr if v == S["volume_transient_max_ml"])]
+S["volume_transient_max_at_or_above_1cm_ml"] = max(v for u, v in tr if u >= fw.US_ROUNDTRIP_CM)
 # ------------------------------------------------------ 7 shared variables
 shared = [
     ["g_temp", "float", "taskReadSensors (core 1, prio 2), line 56", "taskUpdateDisplay, taskFirebase (core 1, prio 1)",
